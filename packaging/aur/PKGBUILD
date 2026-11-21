@@ -15,7 +15,7 @@ optdepends=('claude-code: the Claude Code CLI that agent-deck drives'
 provides=('agent-deck')
 conflicts=('agent-deck')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('a16e19d7123b085cd7c4f1119a8d47af186edacbcab2998927fa910312fd526c')
 
 build() {
   cd "agent-deck-$pkgver"

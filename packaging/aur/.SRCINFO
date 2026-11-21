@@ -1,0 +1,25 @@
+pkgbase = agent-deck-qt
+	pkgdesc = Desktop workspace for Claude Code on Omarchy: chats, live chat, sub-agents, changed files and tasks
+	pkgver = 0.2.0
+	pkgrel = 1
+	url = https://github.com/Toshirama/agent-deck
+	arch = x86_64
+	arch = aarch64
+	license = MIT
+	makedepends = gcc
+	makedepends = make
+	depends = qt6-base
+	depends = qt6-declarative
+	depends = qt6-wayland
+	depends = git
+	depends = hicolor-icon-theme
+	optdepends = claude-code: the Claude Code CLI that agent-deck drives
+	optdepends = foot: terminal actions such as /login and /doctor
+	optdepends = libnotify: desktop notifications (the chat bell)
+	optdepends = voxtype: dictation through Omarchy
+	provides = agent-deck
+	conflicts = agent-deck
+	source = agent-deck-qt-0.2.0.tar.gz::https://github.com/Toshirama/agent-deck/archive/refs/tags/v0.2.0.tar.gz
+	sha256sums = a16e19d7123b085cd7c4f1119a8d47af186edacbcab2998927fa910312fd526c
+
+pkgname = agent-deck-qt
