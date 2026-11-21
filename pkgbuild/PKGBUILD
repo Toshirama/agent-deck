@@ -1,0 +1,26 @@
+pkgname=agent-deck-qt
+pkgver=0.2.0
+pkgrel=1
+pkgdesc='Workspace window for Claude Code: chats, user tasks, live chat, agent graph and changed files'
+arch=('x86_64' 'aarch64')
+license=('MIT')
+depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'git')
+makedepends=('gcc' 'make')
+provides=('agent-deck')
+conflicts=('agent-deck')
+source=()
+sha256sums=()
+
+build() {
+  cd "$startdir/.."
+  AGENT_DECK_RELEASE=1 ./bin/build
+}
+
+package() {
+  cd "$startdir/.."
+  install -Dm755 build/agent-deck "$pkgdir/usr/bin/agent-deck"
+  install -Dm755 build/agent-deck-mcp "$pkgdir/usr/bin/agent-deck-mcp"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 "$startdir/agent-deck.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/agent-deck.svg"
+  install -Dm644 "$startdir/agent-deck.desktop" "$pkgdir/usr/share/applications/agent-deck.desktop"
+}

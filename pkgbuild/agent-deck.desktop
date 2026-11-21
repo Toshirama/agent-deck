@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=agent-deck
+Comment=Workspace window for Claude Code
+Comment[de]=Arbeitsfenster für Claude Code
+Exec=agent-deck open
+Icon=agent-deck
+Terminal=false
+Categories=Development;
+StartupWMClass=agent-deck

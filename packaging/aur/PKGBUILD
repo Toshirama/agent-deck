@@ -1,0 +1,38 @@
+# Maintainer: Toshirama <87101062+Toshirama@users.noreply.github.com>
+pkgname=agent-deck-qt
+pkgver=0.2.0
+pkgrel=1
+pkgdesc='Desktop workspace for Claude Code on Omarchy: chats, live chat, sub-agents, changed files and tasks'
+arch=('x86_64' 'aarch64')
+url='https://github.com/Toshirama/agent-deck'
+license=('MIT')
+depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'git' 'hicolor-icon-theme')
+makedepends=('gcc' 'make')
+optdepends=('claude-code: the Claude Code CLI that agent-deck drives'
+            'foot: terminal actions such as /login and /doctor'
+            'libnotify: desktop notifications (the chat bell)'
+            'voxtype: dictation through Omarchy')
+provides=('agent-deck')
+conflicts=('agent-deck')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "agent-deck-$pkgver"
+  # Release mode: the development switches (AGENT_DECK_*) are compiled out.
+  AGENT_DECK_RELEASE=1 ./bin/build
+}
+
+check() {
+  cd "agent-deck-$pkgver"
+  ./bin/test
+}
+
+package() {
+  cd "agent-deck-$pkgver"
+  install -Dm755 build/agent-deck "$pkgdir/usr/bin/agent-deck"
+  install -Dm755 build/agent-deck-mcp "$pkgdir/usr/bin/agent-deck-mcp"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 pkgbuild/agent-deck.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/agent-deck.svg"
+  install -Dm644 pkgbuild/agent-deck.desktop "$pkgdir/usr/share/applications/agent-deck.desktop"
+}

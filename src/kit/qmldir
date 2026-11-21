@@ -1,0 +1,14 @@
+singleton Ui 1.0 Ui.qml
+Btn 1.0 Btn.qml
+Field 1.0 Field.qml
+Check 1.0 Check.qml
+Tip 1.0 Tip.qml
+Bar 1.0 Bar.qml
+Spinner 1.0 Spinner.qml
+Rule 1.0 Rule.qml
+SectionHeader 1.0 SectionHeader.qml
+Segmented 1.0 Segmented.qml
+Sheet 1.0 Sheet.qml
+ListRow 1.0 ListRow.qml
+Toggle 1.0 Toggle.qml
+PickList 1.0 PickList.qml

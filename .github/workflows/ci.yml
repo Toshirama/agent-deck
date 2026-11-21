@@ -1,0 +1,24 @@
+name: build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install build dependencies
+        run: pacman -Syu --noconfirm --needed base-devel git qt6-base qt6-declarative qt6-wayland
+      - uses: actions/checkout@v4
+      - name: Build (release mode)
+        run: AGENT_DECK_RELEASE=1 bin/build
+      - name: Release build has no development switches
+        run: "! grep -q AGENT_DECK_FEED build/agent-deck"
+      - name: Unit tests (offscreen)
+        run: |
+          git config --global user.email ci@example.invalid
+          git config --global user.name CI
+          bin/test

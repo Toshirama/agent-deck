@@ -1,0 +1,51 @@
+<RCC>
+    <qresource prefix="/">
+        <file>Main.qml</file>
+        <file>spinner-verbs.json</file>
+        <file>kit/qmldir</file>
+        <file>kit/Ui.qml</file>
+        <file>kit/Btn.qml</file>
+        <file>kit/Field.qml</file>
+        <file>kit/Check.qml</file>
+        <file>kit/Tip.qml</file>
+        <file>kit/Bar.qml</file>
+        <file>kit/Spinner.qml</file>
+        <file>kit/Rule.qml</file>
+        <file>kit/SectionHeader.qml</file>
+        <file>kit/Segmented.qml</file>
+        <file>kit/Sheet.qml</file>
+        <file>kit/ListRow.qml</file>
+        <file>kit/Toggle.qml</file>
+        <file>kit/PickList.qml</file>
+        <file>panels/DeckPane.qml</file>
+        <file>panels/ChatsPanel.qml</file>
+        <file>panels/ChatView.qml</file>
+        <file>panels/AgentGraphView.qml</file>
+        <file>panels/AgentCard.qml</file>
+        <file>panels/TaskLine.qml</file>
+        <file>panels/FilesPanel.qml</file>
+        <file>panels/TasksPanel.qml</file>
+        <file>panels/NotesPanel.qml</file>
+        <file>panels/StatusBar.qml</file>
+        <file>panels/AssistantText.qml</file>
+        <file>panels/ToolRow.qml</file>
+        <file>panels/ChoiceRow.qml</file>
+        <file>panels/ThinkingRow.qml</file>
+        <file>panels/HistorySheet.qml</file>
+        <file>panels/RewindSheet.qml</file>
+        <file>panels/ConfirmSheet.qml</file>
+        <file>panels/ModelSheet.qml</file>
+        <file>panels/StyleSheet.qml</file>
+        <file>panels/PermissionsSheet.qml</file>
+        <file>panels/McpSheet.qml</file>
+        <file>panels/AgentsSheet.qml</file>
+        <file>panels/ConfigSheet.qml</file>
+        <file>panels/CommandPalette.qml</file>
+        <file>panels/ShortcutsSheet.qml</file>
+        <file>panels/PermissionCard.qml</file>
+        <file>panels/QuestionCard.qml</file>
+        <file>panels/NewSessionDialog.qml</file>
+        <file alias="i18n/en.json">i18n/en.json</file>
+        <file alias="i18n/de.json">i18n/de.json</file>
+    </qresource>
+</RCC>

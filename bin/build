@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+mkdir -p "$ROOT/build/mcp"
+cd "$ROOT/build"
+# Development switches (AGENT_DECK_*) are on for local builds; the package
+# builds with AGENT_DECK_RELEASE=1, which leaves them out.
+# make won't recompile when only a define changes, so switching modes
+# starts from clean objects.
+MODE=$([ "${AGENT_DECK_RELEASE:-0}" = 1 ] && echo release || echo dev)
+if [ "$(cat .build-mode 2>/dev/null)" != "$MODE" ]; then
+  rm -f ./*.o ./moc_* ./qrc_*
+fi
+echo "$MODE" > .build-mode
+if [ "$MODE" = release ]; then
+  qmake6 "$ROOT/agent-deck.pro"
+else
+  qmake6 "$ROOT/agent-deck.pro" CONFIG+=devhooks
+fi
+make -j"$(nproc)"
+
+# The task server the agents call; it ships next to the app.
+cd "$ROOT/build/mcp"
+qmake6 "$ROOT/src/mcp/agent-deck-mcp.pro"
+make -j"$(nproc)"
+cp agent-deck-mcp "$ROOT/build/agent-deck-mcp"
+
+echo "Built $ROOT/build/agent-deck and $ROOT/build/agent-deck-mcp"
