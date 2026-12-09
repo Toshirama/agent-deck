@@ -14,6 +14,7 @@ HEADERS += \
     src/notemodel.h \
     src/taskmodel.h \
     src/taskstore.h \
+    src/projectbinding.h \
     src/changedfiles.h \
     src/agentgraph.h \
     src/chatmodel.h \
@@ -32,6 +33,7 @@ SOURCES += \
     src/notemodel.cpp \
     src/taskmodel.cpp \
     src/taskstore.cpp \
+    src/projectbinding.cpp \
     src/changedfiles.cpp \
     src/agentgraph.cpp \
     src/chatmodel.cpp \

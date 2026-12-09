@@ -7,6 +7,8 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QLockFile>
+#include <QRegularExpression>
+#include <QSet>
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QUuid>
@@ -23,19 +25,91 @@ QString TaskStore::fileFor(const QString &project, const QString &directory) {
     return (directory.isEmpty() ? defaultDirectory() : directory) + "/" + QString::fromLatin1(hash.left(16)) + ".json";
 }
 
-// The app and every agent's agent-deck-mcp change the same file; each
-// read-modify-write holds this lock, so no change is lost. A lock left by a
-// crashed process goes stale after a few seconds.
-namespace {
-struct FileLock {
-    explicit FileLock(const QString &path) : lock(path + ".lock") {
-        QDir().mkpath(QFileInfo(path).absolutePath());
-        lock.setStaleLockTime(5000);
-        locked = lock.tryLock(4000);
+FileLock::FileLock(const QString &path) : lock(path + ".lock") {
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    lock.setStaleLockTime(5000);
+    locked = lock.tryLock(4000);
+}
+
+TaskStore TaskStore::atPath(const QString &path, const QString &project) {
+    TaskStore store(project);
+    store.m_path = path;
+    return store;
+}
+
+bool TaskStore::isRepo(const QString &root) {
+    return !root.isEmpty() && QFileInfo::exists(QDir::cleanPath(root) + "/.git");
+}
+
+QString TaskStore::projectStorePath(const QString &root, const QString &centralDirectory) {
+    return isRepo(root) ? QDir::cleanPath(root) + "/.agent-deck/tasks.json" : fileFor(root, centralDirectory);
+}
+
+QString TaskStore::projectNotesPath(const QString &root, const QString &centralDirectory) {
+    if (isRepo(root))
+        return QDir::cleanPath(root) + "/.agent-deck/notes.md";
+    return fileFor(root, centralDirectory).replace(".json", ".md");
+}
+
+QString TaskStore::scratchPath(const QString &sessionId, const QString &dataDirectory) {
+    static const QRegularExpression plain(R"(^[A-Za-z0-9_-]{1,200}$)");
+    if (!plain.match(sessionId).hasMatch())
+        return {};
+    const QString base = dataDirectory.isEmpty()
+        ? QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/agent-deck" : dataDirectory;
+    return base + "/scratch/" + sessionId + ".json";
+}
+
+bool TaskStore::ensureExcluded(const QString &root) {
+    const QString git = QDir::cleanPath(root) + "/.git";
+    if (!QFileInfo(git).isDir())
+        return false;
+    QFile file(git + "/info/exclude");
+    QByteArray text;
+    if (file.open(QIODevice::ReadOnly)) {
+        text = file.readAll();
+        file.close();
+        for (const auto &line : text.split('\n'))
+            if (line.trimmed() == ".agent-deck/")
+                return false;
     }
-    QLockFile lock;
-    bool locked = false;
-};
+    QDir().mkpath(git + "/info");
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Append))
+        return false;
+    if (!text.isEmpty() && !text.endsWith('\n'))
+        file.write("\n");
+    file.write(".agent-deck/\n");
+    return true;
+}
+
+bool TaskStore::mergeFrom(const TaskStore &other) {
+    FileLock guard(m_path);
+    if (!guard.locked)
+        return false;
+    auto data = load();
+    const auto theirs = other.load();
+    auto tasks = data.value("tasks").toArray();
+    QSet<QString> ids;
+    for (const auto &t : tasks)
+        ids.insert(t.toObject().value("id").toString());
+    for (const auto &t : theirs.value("tasks").toArray())
+        if (!ids.contains(t.toObject().value("id").toString()))
+            tasks.append(t);
+    data.insert("tasks", tasks);
+    auto notes = data.value("notes").toArray();
+    for (const auto &n : theirs.value("notes").toArray())
+        notes.append(n);
+    if (!notes.isEmpty())
+        data.insert("notes", notes);
+    return save(data);
+}
+
+bool TaskStore::removeFile() {
+    FileLock guard(m_path);
+    const bool ok = QFile::remove(m_path) || !QFileInfo::exists(m_path);
+    guard.lock.unlock();
+    QFile::remove(m_path + ".lock");
+    return ok;
 }
 
 QJsonObject TaskStore::load() const {
@@ -54,7 +128,15 @@ bool TaskStore::save(const QJsonObject &data) const {
     if (!file.open(QIODevice::WriteOnly))
         return false;
     file.write(QJsonDocument(data).toJson(QJsonDocument::Indented));
-    return file.commit();
+    if (!file.commit())
+        return false;
+    const QDir dir = QFileInfo(m_path).absoluteDir();
+    if (dir.dirName() == ".agent-deck") {
+        QDir root = dir;
+        root.cdUp();
+        ensureExcluded(root.path());
+    }
+    return true;
 }
 
 QJsonArray TaskStore::tasks() const {

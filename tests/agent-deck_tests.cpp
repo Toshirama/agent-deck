@@ -5,6 +5,7 @@
 #include "agentgraph.h"
 #include "changedfiles.h"
 #include "taskstore.h"
+#include "projectbinding.h"
 #include "notemodel.h"
 #include "modekeys.h"
 #include "inputhelpers.h"
@@ -212,6 +213,100 @@ private slots:
         ChangedFiles::unifiedDiff({}, false, path, &added, &removed);
         QCOMPARE(added, 3);
         QCOMPARE(removed, 0);
+    }
+
+    void projectStoreInRepoIsExcludedOnce() {
+        QTemporaryDir dir;
+        QDir().mkpath(dir.path() + "/repo/.git");
+        const QString root = dir.path() + "/repo";
+        QVERIFY(TaskStore::isRepo(root));
+        QCOMPARE(TaskStore::projectStorePath(root, dir.path() + "/c"), root + "/.agent-deck/tasks.json");
+        QCOMPARE(TaskStore::projectNotesPath(root, dir.path() + "/c"), root + "/.agent-deck/notes.md");
+        auto store = TaskStore::atPath(TaskStore::projectStorePath(root), root);
+        QVERIFY(!store.add("one", {}, "agent").isEmpty());
+        QVERIFY(!store.add("two", {}, "agent").isEmpty());
+        QFile exclude(root + "/.git/info/exclude");
+        QVERIFY(exclude.open(QIODevice::ReadOnly));
+        QCOMPARE(exclude.readAll().count(".agent-deck/"), 1);
+        QCOMPARE(TaskStore::atPath(store.path()).tasks().size(), 2);
+    }
+
+    void projectStoreOutsideRepoUsesCentralFile() {
+        QTemporaryDir dir;
+        QDir().mkpath(dir.path() + "/plain");
+        const QString root = dir.path() + "/plain";
+        QVERIFY(!TaskStore::isRepo(root));
+        QCOMPARE(TaskStore::projectStorePath(root, dir.path() + "/c"), TaskStore::fileFor(root, dir.path() + "/c"));
+        QVERIFY(TaskStore::projectNotesPath(root, dir.path() + "/c").endsWith(".md"));
+        QVERIFY(TaskStore::scratchPath("../x", dir.path()).isEmpty());
+        QCOMPARE(TaskStore::scratchPath("abc-1", dir.path()), dir.path() + "/scratch/abc-1.json");
+    }
+
+    void resolveRootWalksUpToGit() {
+        QTemporaryDir dir;
+        QDir().mkpath(dir.path() + "/repo/.git");
+        QDir().mkpath(dir.path() + "/repo/a/b");
+        QDir().mkpath(dir.path() + "/other/x");
+        QCOMPARE(ProjectBinding::resolveRoot(dir.path() + "/repo/a/b"), dir.path() + "/repo");
+        QCOMPARE(ProjectBinding::resolveRoot(dir.path() + "/repo/a/b/"), dir.path() + "/repo");
+        // No .git above: the cleaned path itself (unless the temp dir sits inside a repo).
+        const QString other = ProjectBinding::resolveRoot(dir.path() + "/other/x");
+        QVERIFY(other == dir.path() + "/other/x" || QFileInfo::exists(other + "/.git"));
+    }
+
+    void bindingsRoundTrip() {
+        QTemporaryDir dir;
+        ProjectBinding binding(dir.path() + "/data");
+        QVERIFY(binding.projectFor("s1").isEmpty());
+        QVERIFY(binding.storePathFor("s1").contains("/scratch/s1.json"));
+        QSignalSpy spy(&binding, &ProjectBinding::bindingChanged);
+        binding.setChat("tok", "s1");
+        binding.attach("s1", dir.path() + "/p1/");
+        QCOMPARE(spy.size(), 1);
+        binding.attach("s2", dir.path() + "/p2");
+        binding.attach("s3", dir.path() + "/p1");
+        ProjectBinding other(dir.path() + "/data");  // a second process sees the same file
+        QCOMPARE(other.sessionForChat("tok"), QString("s1"));
+        QCOMPARE(other.projectFor(other.sessionForChat("tok")), dir.path() + "/p1");
+        QCOMPARE(other.recentProjects(), QStringList({dir.path() + "/p1", dir.path() + "/p2"}));
+        QTest::qWait(5);  // the attach times tell the order
+        other.copy("s2", "s4");
+        QCOMPARE(other.projectFor("s4"), dir.path() + "/p2");
+        QCOMPARE(other.recentProjects().first(), dir.path() + "/p2");
+        binding.detach("s1");
+        QVERIFY(other.projectFor("s1").isEmpty());
+        binding.forgetChat("tok");
+        QVERIFY(other.sessionForChat("tok").isEmpty());
+    }
+
+    void attachMergesScratchIntoProject() {
+        QTemporaryDir dir;
+        const QString data = dir.path() + "/data";
+        const QString root = dir.path() + "/repo";
+        QDir().mkpath(root + "/.git");
+        ProjectBinding binding(data);
+        const QString id = "0123456789abcdef";
+        auto scratch = TaskStore::atPath(binding.storePathFor(id));
+        const QString t = scratch.add("Scratch task", {}, "agent");
+        scratch.update(t, {{"done", true}}, "user");
+        QDir().mkpath(data + "/notes/sessions");
+        QFile note(data + "/notes/sessions/" + id + ".md");
+        QVERIFY(note.open(QIODevice::WriteOnly));
+        note.write("remember the milk\n");
+        note.close();
+        auto project = TaskStore::atPath(TaskStore::projectStorePath(root), root);
+        project.add("Existing", {}, "agent");
+        binding.attach(id, root);
+        QCOMPARE(project.tasks().size(), 2);
+        QVERIFY(project.takeNotes().contains("Scratch task"));
+        QVERIFY(!QFileInfo::exists(TaskStore::scratchPath(id, data)));
+        QVERIFY(!QFileInfo::exists(data + "/notes/sessions/" + id + ".md"));
+        QCOMPARE(binding.storePathFor(id), root + "/.agent-deck/tasks.json");
+        QFile merged(binding.notesPathFor(id));
+        QVERIFY(merged.open(QIODevice::ReadOnly));
+        const QString text = QString::fromUtf8(merged.readAll());
+        QVERIFY(text.contains("## From chat 01234567 ("));
+        QVERIFY(text.contains("remember the milk"));
     }
 
     void taskNotesReachTheAgentOnce() {
