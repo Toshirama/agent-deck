@@ -26,7 +26,7 @@ public:
     void forgetChat(const QString &token);
 
     // Binds the session and moves its scratch tasks and notes into the project.
-    void attach(const QString &sessionId, const QString &root);
+    Q_INVOKABLE void attach(const QString &sessionId, const QString &root);
     void detach(const QString &sessionId);
     // Gives toSession the same project as fromSession (forks, new ids).
     void copy(const QString &fromSession, const QString &toSession);
@@ -36,9 +36,12 @@ public:
     // Where this session's tasks and notes live now (empty for an unsafe id).
     QString storePathFor(const QString &sessionId) const;
     QString notesPathFor(const QString &sessionId) const;
+    // The store of the session a chat token belongs to; empty if the token
+    // is empty or has no session (callers then fall back to the cwd store).
+    QString storePathForChat(const QString &token) const;
 
     // The git root at or above path, else the cleaned path itself.
-    static QString resolveRoot(const QString &path);
+    Q_INVOKABLE static QString resolveRoot(const QString &path);
 
 signals:
     void bindingChanged(const QString &sessionId);

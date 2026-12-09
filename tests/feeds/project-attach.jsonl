@@ -1,0 +1,1 @@
+{"type":"control_request","request_id":"attach1","request":{"subtype":"can_use_tool","tool_name":"mcp__agent-deck__project_attach","input":{"path":"/home/vadler/Work/agent-deck/src","reason":"We are working on the agent-deck app"}}}

@@ -174,6 +174,11 @@ QString ProjectBinding::notesPathFor(const QString &sessionId) const {
         ? QString() : m_directory + "/notes/sessions/" + sessionId + ".md";
 }
 
+QString ProjectBinding::storePathForChat(const QString &token) const {
+    const QString sid = token.isEmpty() ? QString() : sessionForChat(token);
+    return sid.isEmpty() ? QString() : storePathFor(sid);
+}
+
 QString ProjectBinding::resolveRoot(const QString &path) {
     const QString clean = QDir::cleanPath(path);
     QDir dir(clean);

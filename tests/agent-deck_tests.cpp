@@ -449,6 +449,21 @@ private slots:
         QCOMPARE(tasks.projectRoot(), QString());
     }
 
+    void chatTokenResolvesToTheBoundStore() {
+        QTemporaryDir dir;
+        const QString repo = dir.filePath("repo");
+        QDir().mkpath(repo + "/.git");
+        ProjectBinding binding(dir.filePath("data"));
+        QVERIFY(binding.storePathForChat("").isEmpty());
+        QVERIFY(binding.storePathForChat("nobody").isEmpty());  // unknown chat: caller uses the cwd store
+        binding.setChat("tok", "s1");
+        QCOMPARE(binding.storePathForChat("tok"), TaskStore::scratchPath("s1", dir.filePath("data")));
+        binding.attach("s1", repo);  // re-resolved per call, so the change shows at once
+        QCOMPARE(binding.storePathForChat("tok"), repo + "/.agent-deck/tasks.json");
+        binding.forgetChat("tok");
+        QVERIFY(binding.storePathForChat("tok").isEmpty());
+    }
+
     void shiftTabInEveryForm() {
         QVERIFY(ModeKeys::isModeChord(Qt::Key_Backtab, Qt::ShiftModifier));   // X11, most platforms
         QVERIFY(ModeKeys::isModeChord(Qt::Key_Backtab, Qt::NoModifier));

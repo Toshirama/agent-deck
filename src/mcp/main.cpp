@@ -14,6 +14,7 @@
 #include <iostream>
 #include <string>
 
+#include "../projectbinding.h"
 #include "../taskstore.h"
 
 namespace {
@@ -40,6 +41,13 @@ QJsonArray toolList() {
         QJsonObject{{"name", "user_task_list"},
                     {"description", "List the user's tasks for this project with their ids and done state."},
                     {"inputSchema", schema({}, {})}},
+        QJsonObject{{"name", "project_attach"},
+                    {"description", "Attach this chat to a project so the user's tasks and notes for it are loaded. "
+                                    "Call once when the conversation is clearly about one project/repo; path = its "
+                                    "root folder. The user confirms in agent-deck."},
+                    {"inputSchema", schema({{"path", QJsonObject{{"type", "string"}, {"description", "The project's root folder"}}},
+                                            {"reason", str}},
+                                           {"path"})}},
         QJsonObject{{"name", "user_task_remove"},
                     {"description", "Remove a user task that is no longer needed."},
                     {"inputSchema", schema({{"id", str}}, {"id"})}},
@@ -51,6 +59,38 @@ QJsonObject textResult(const QString &text, bool error = false) {
     if (error)
         r.insert("isError", true);
     return r;
+}
+
+// The chat's store, found again on every call because the binding can change
+// mid-chat; without a chat (or one the app does not know) the cwd's store.
+TaskStore storeFor(const ProjectBinding &binding, const QString &token, const QString &project) {
+    const QString sid = token.isEmpty() ? QString() : binding.sessionForChat(token);
+    if (!sid.isEmpty())
+        return TaskStore::atPath(binding.storePathFor(sid), binding.projectFor(sid));
+    return TaskStore(project);
+}
+
+// The app has already attached the chat once the user said yes; this only
+// reports it (and attaches itself when no app did, e.g. a terminal session).
+QJsonObject attachProject(ProjectBinding &binding, const QString &token, const QString &project, const QString &path) {
+    if (path.trimmed().isEmpty())
+        return textResult("A path is required.", true);
+    const QString sid = token.isEmpty() ? QString() : binding.sessionForChat(token);
+    QString root = sid.isEmpty() ? QString() : binding.projectFor(sid);
+    if (root.isEmpty() && !sid.isEmpty()) {
+        binding.attach(sid, ProjectBinding::resolveRoot(path));
+        root = binding.projectFor(sid);
+    }
+    if (root.isEmpty())
+        return textResult("This chat is not known to agent-deck, so it cannot be attached to a project.", true);
+    QStringList titles;
+    for (const auto &v : storeFor(binding, token, project).tasks())
+        if (!v.toObject().value("done").toBool())
+            titles << "- " + v.toObject().value("title").toString();
+    QString text = QString("Attached to %1: %2 open tasks").arg(root).arg(titles.size());
+    if (!titles.isEmpty())
+        text += "\n" + titles.join('\n');
+    return textResult(text);
 }
 
 QJsonObject callTool(TaskStore &store, const QString &name, const QJsonObject &args) {
@@ -104,7 +144,8 @@ void replyError(const QJsonValue &id, int code, const QString &message) {
 }
 
 int serve(const QString &project) {
-    TaskStore store(project);
+    ProjectBinding binding;
+    const QString token = qEnvironmentVariable("AGENT_DECK_CHAT");
     std::string line;
     while (std::getline(std::cin, line)) {
         const auto message = QJsonDocument::fromJson(QByteArray::fromStdString(line)).object();
@@ -121,7 +162,14 @@ int serve(const QString &project) {
             reply(id, {{"tools", toolList()}});
         } else if (method == "tools/call") {
             const auto params = message.value("params").toObject();
-            reply(id, callTool(store, params.value("name").toString(), params.value("arguments").toObject()));
+            const QString name = params.value("name").toString();
+            const auto arguments = params.value("arguments").toObject();
+            if (name == "project_attach") {
+                reply(id, attachProject(binding, token, project, arguments.value("path").toString()));
+            } else {
+                TaskStore store = storeFor(binding, token, project);
+                reply(id, callTool(store, name, arguments));
+            }
         } else if (method == "ping") {
             reply(id, {});
         } else {

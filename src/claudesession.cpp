@@ -769,7 +769,9 @@ void ClaudeSession::respond(int row, const QString &decision, const QVariantMap 
     }
     if (decision == "deny") {
         response = {{"behavior", "deny"},
-                    {"message", item.toolName == "ExitPlanMode" ? tr("The user wants to keep planning. Ask what to change.")
+                    {"message", item.toolName == "mcp__agent-deck__project_attach"
+                                    ? tr("User declined; do not ask again for this project in this chat.")
+                                    : item.toolName == "ExitPlanMode" ? tr("The user wants to keep planning. Ask what to change.")
                                                                 : tr("The user denied this in agent-deck.")}};
         item.status = "denied";
     } else {
@@ -1307,6 +1309,11 @@ void ClaudeSession::handleControlRequest(const QJsonObject &record) {
         item.kind = ChatModel::Permission;
         item.text = tr("Ready to start on this plan?");
         item.detail = item.input.value("plan").toString();
+    } else if (item.toolName == "mcp__agent-deck__project_attach") {
+        // The card shows the path and the reason itself.
+        item.kind = ChatModel::Permission;
+        item.text = item.input.value("reason").toString();
+        item.detail = item.input.value("path").toString();
     } else {
         item.kind = ChatModel::Permission;
         item.text = request.value("description").toString(ChatModel::summarize(item.toolName, item.input));

@@ -97,12 +97,16 @@ int main(int argc, char *argv[]) {
         const QJsonObject config{{"mcpServers", QJsonObject{{"agent-deck", QJsonObject{
             {"type", "stdio"}, {"command", mcp}, {"args", QJsonArray()}}}}}};
         deck.setExtraArgs({"--mcp-config", QString::fromUtf8(QJsonDocument(config).toJson(QJsonDocument::Compact)),
-                           "--allowedTools", "mcp__agent-deck",
+                           "--allowedTools", "mcp__agent-deck__user_task_add,mcp__agent-deck__user_task_list,"
+                           "mcp__agent-deck__user_task_update,mcp__agent-deck__user_task_remove",
                            "--append-system-prompt",
                            "You are running inside agent-deck, which shows the user a task list. Whenever the user "
                            "has to do something themselves (a manual step, a decision, a login, hardware, a review), "
                            "add it with the user_task_add tool in addition to mentioning it, and check user_task_list "
-                           "when the user says they finished something."});
+                           "when the user says they finished something. "
+                           "When the conversation is clearly about one specific project or repository, call "
+                           "project_attach once with its root folder (the user confirms). Until then, tasks go "
+                           "to this chat's own list."});
     }
     deck.setContextProvider([&binding](const QString &sessionId) {
         const QString path = binding.storePathFor(sessionId);

@@ -23,16 +23,26 @@ Item {
         else if (host && host.activeCard === card) host.activeCard = null
     }
     function key(n) {
-        if (isPlan) {
+        if (isAttach) {
+            if (n === 1) loadProject()
+            else if (n === 2) session.respond(index, "deny")
+        } else if (isPlan) {
             const d = ["plan:auto", "plan:acceptEdits", "plan:default", "deny"][n - 1]
             if (d) session.respond(index, d)
         } else if (n === 1) session.respond(index, "allow")
         else if (n === 2 && canAlways) session.respond(index, "always")
         else if (n === 2 || n === 3) session.respond(index, "deny")
     }
+    // Notes are saved first, then the chat joins the project, then the agent
+    // is told yes.
+    function loadProject() {
+        notes.save()
+        binding.attach(session.sessionId, binding.resolveRoot(detail))
+        session.respond(index, "allow")
+    }
     function confirm() { key(1) }
     property int cursor: 0
-    readonly property int optionCount: isPlan ? 4 : (canAlways ? 3 : 2)
+    readonly property int optionCount: isPlan ? 4 : (canAlways && !isAttach ? 3 : 2)
     function move(d) { cursor = Math.max(0, Math.min(optionCount - 1, cursor + d)) }
     function activate() {
         key(cursor + 1)
@@ -40,6 +50,8 @@ Item {
 
     readonly property bool pending: status === "pending"
     readonly property bool isPlan: toolName === "ExitPlanMode"
+    readonly property bool isAttach: toolName === "mcp__agent-deck__project_attach"
+    readonly property string attachRoot: isAttach ? binding.resolveRoot(detail) : ""
     width: ListView.view ? ListView.view.width : 400
     height: frame.height
 
@@ -67,9 +79,30 @@ Item {
                 font.pixelSize: Ui.body
                 font.bold: true
                 color: Ui.fg
-                text: card.isPlan ? Ui.iconPause + "  " + card.text
+                text: card.isAttach ? qsTr("Load tasks & notes for %1?").arg(card.attachRoot.split("/").filter(Boolean).pop() || card.attachRoot)
+                    : card.isPlan ? Ui.iconPause + "  " + card.text
                     : qsTr("Allow %1?").arg(card.toolName.replace(/^mcp__(.+?)__/, "$1 › "))
                       + (card.text !== "" ? "  " + card.text : "")
+            }
+            Text {
+                visible: card.isAttach
+                textFormat: Text.PlainText
+                Layout.fillWidth: true
+                wrapMode: Text.WrapAnywhere
+                font.family: Ui.font
+                font.pixelSize: Ui.bodySmall
+                color: Ui.muted
+                text: card.attachRoot
+            }
+            Text {
+                visible: card.isAttach && card.text !== ""
+                textFormat: Text.PlainText
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                font.family: Ui.font
+                font.pixelSize: Ui.bodySmall
+                color: Ui.fg
+                text: card.text
             }
             // A plan reads as the document it is.
             TextEdit {
@@ -86,7 +119,7 @@ Item {
                 font.pixelSize: Ui.body
             }
             Rectangle {
-                visible: card.detail !== "" && !card.isPlan
+                visible: card.detail !== "" && !card.isPlan && !card.isAttach
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.min(Ui.s(200), detailText.implicitHeight + Ui.s(14))
                 color: Ui.normalFill
@@ -114,7 +147,13 @@ Item {
                 Btn { text: qsTr("Keep planning"); cursor: card.cursor === 3; onClicked: { card.cursor = 3; card.session.respond(card.index, "deny") } }
             }
             RowLayout {
-                visible: card.pending && !card.isPlan
+                visible: card.pending && card.isAttach
+                spacing: Ui.gap
+                Btn { text: qsTr("Load"); primary: true; cursor: card.cursor === 0; onClicked: { card.cursor = 0; card.loadProject() } }
+                Btn { text: qsTr("Not this"); bordered: true; cursor: card.cursor === 1; onClicked: { card.cursor = 1; card.session.respond(card.index, "deny") } }
+            }
+            RowLayout {
+                visible: card.pending && !card.isPlan && !card.isAttach
                 spacing: Ui.gap
                 Btn { text: qsTr("Allow"); primary: true; cursor: card.cursor === 0; onClicked: { card.cursor = 0; card.session.respond(card.index, "allow") } }
                 Btn { visible: card.canAlways; text: qsTr("Always allow"); bordered: true; cursor: card.cursor === 1; onClicked: { card.cursor = 1; card.session.respond(card.index, "always") } }
