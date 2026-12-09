@@ -3,6 +3,9 @@
 #include <QObject>
 #include <QTimer>
 
+#include "projectbinding.h"
+#include <QTimer>
+
 class ClaudeSession;
 class ProjectBinding;
 class SessionManager;
@@ -15,6 +18,7 @@ class NoteModel : public QObject {
     Q_OBJECT
     Q_PROPERTY(QString text READ text WRITE setText NOTIFY textChanged)
     Q_PROPERTY(QString project READ project NOTIFY projectChanged)
+    Q_PROPERTY(QString projectRoot READ projectRoot NOTIFY projectChanged)
     Q_PROPERTY(QString sessionId READ sessionId NOTIFY projectChanged)
     Q_PROPERTY(bool saved READ saved NOTIFY savedChanged)
 
@@ -26,6 +30,8 @@ public:
     void setText(const QString &text);
     QString project() const { return m_project; }
     bool saved() const { return !m_dirty; }
+    // The project folder the chat is bound to, empty when it is not.
+    QString projectRoot() const { return m_binding && !m_sessionId.isEmpty() ? m_binding->projectFor(m_sessionId) : QString(); }
     QString sessionId() const { return m_sessionId; }
     void setSession(const QString &sessionId, const QString &project);
     // The CLI gave the open session a new id (fork, /clear): its notes follow.

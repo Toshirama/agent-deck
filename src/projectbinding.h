@@ -27,11 +27,12 @@ public:
 
     // Binds the session and moves its scratch tasks and notes into the project.
     Q_INVOKABLE void attach(const QString &sessionId, const QString &root);
-    void detach(const QString &sessionId);
+    Q_INVOKABLE void detach(const QString &sessionId);
     // Gives toSession the same project as fromSession (forks, new ids).
     void copy(const QString &fromSession, const QString &toSession);
-    // Distinct roots, most recently attached first.
-    QStringList recentProjects() const;
+    // Distinct roots, most recently attached first, then the roots of older
+    // central task files that still hold tasks.
+    Q_INVOKABLE QStringList recentProjects() const;
 
     // Where this session's tasks and notes live now (empty for an unsafe id).
     QString storePathFor(const QString &sessionId) const;

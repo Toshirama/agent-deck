@@ -12,14 +12,17 @@ agent-deck (Qt Quick)
  ├─ ChatModel        chat rows (user, assistant, tool, permission, question, notice, error, choice, thinking)
  ├─ AgentGraph       main agent + sub-agents, lanes, tokens, shell tasks per agent
  ├─ ChangedFiles     files touched by Edit/Write, baselines, diffs, undo
- ├─ TaskStore/Model  "Tasks for you", one JSON file per project (shared with agent-deck-mcp)
+ ├─ TaskStore/Model  "Tasks for you" and notes follow the chat's binding (ProjectBinding, bindings.json):
+ │                    <repo>/.agent-deck/ (git-excluded locally), a central file outside a repo, or a per-chat
+ │                    scratch store while unbound; the store is shared with agent-deck-mcp
  ├─ NoteModel        "Next steps", one Markdown file per session
  ├─ SettingsStore    Claude Code settings.json in user / project / local scope
  ├─ inputhelpers     prompt history (~/.claude/history.jsonl), @-file index, spinner words
  ├─ Dictation        Omarchy dictation: toggle, state from Voxtype's state file, list guard
  ├─ Theme, Translator  Omarchy theme, font, rounding; i18n catalogs in src/i18n/
  └─ QML              src/Main.qml, src/panels/*, src/kit/* (shared controls)
-agent-deck-mcp (src/mcp/)  MCP over stdio: user_task_add / update / list / remove;
+agent-deck-mcp (src/mcp/)  MCP over stdio: user_task_add / update / list / remove, project_attach;
+                           finds its chat through the AGENT_DECK_CHAT env var, re-read on every call;
                            `agent-deck-mcp hook` is the UserPromptSubmit hook for terminal sessions
 pkgbuild/                  local PKGBUILD (builds the working tree; bin/install), desktop entry, icon
 packaging/aur/             the AUR PKGBUILD (builds a release tag; runs the tests in check())
@@ -37,7 +40,7 @@ claude -p --input-format stream-json --output-format stream-json --verbose
        --prompt-suggestions
        (--session-id <id> | --resume <id> [--fork-session] [--resume-session-at <uuid>])
        [--model …] [--permission-mode …] [--settings <picker choices>]
-       --mcp-config <agent-deck-mcp> --allowedTools mcp__agent-deck --append-system-prompt …
+       --mcp-config <agent-deck-mcp> --allowedTools mcp__agent-deck__user_task_* --append-system-prompt …
 ```
 
 The process runs in the project folder. Messages go in as stream-json user records. Everything the CLI prints is fed
@@ -91,12 +94,13 @@ installed agent-deck ignores them. `bin/build` cleans its objects when the mode 
 | `AGENT_DECK_NEW=<dir>` | Start a new session in that folder |
 | `AGENT_DECK_OPEN=<id>` / `AGENT_DECK_SELECT` | Open a saved chat |
 | `AGENT_DECK_FEED=<file.jsonl>` | Feed records to the open session as if the CLI sent them (no usage spent) |
+| `AGENT_DECK_SHOW=new\|help\|project` | Open that sheet at start |
 | `AGENT_DECK_SEND`, `AGENT_DECK_SEND2` | Send a prompt, then a second one after the first turn |
 | `AGENT_DECK_AUTOANSWER=allow\|deny` | Answer permission cards after a second |
 | `AGENT_DECK_INTERRUPT_AFTER=<ms>` | Press Stop after a delay |
 | `AGENT_DECK_KEYS="focus;text:…;key:Ctrl+6;wait:300;print"` | Drive the window with key presses |
 | `AGENT_DECK_SCREENSHOT=<png>` (`_DELAY=<ms>`, `%1` for frames) | Save a screenshot, then quit |
-| `AGENT_DECK_NOTE`, `AGENT_DECK_PASTE`, `AGENT_DECK_DONE_ALL`, `AGENT_DECK_MODE`, `AGENT_DECK_SHOW`, `AGENT_DECK_TRACE`, `AGENT_DECK_HISTORY`, `AGENT_DECK_NOTIFY_ALWAYS`, `AGENT_DECK_PRESS_BACKTAB` | Smaller helpers; see `src/main.cpp` |
+| `AGENT_DECK_NOTE`, `AGENT_DECK_PASTE`, `AGENT_DECK_DONE_ALL`, `AGENT_DECK_MODE`, `AGENT_DECK_TRACE`, `AGENT_DECK_HISTORY`, `AGENT_DECK_NOTIFY_ALWAYS`, `AGENT_DECK_PRESS_BACKTAB` | Smaller helpers; see `src/main.cpp` |
 
 Example: check a UI change without spending usage.
 

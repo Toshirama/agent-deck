@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QSaveFile>
 #include <QStandardPaths>
@@ -157,6 +158,17 @@ QStringList ProjectBinding::recentProjects() const {
     for (const auto &e : entries)
         if (!roots.contains(e.second))
             roots << e.second;
+    // Tasks kept in the central directory before projects were bound.
+    const QDir central(m_directory + "/tasks");
+    for (const auto &name : central.entryList({"*.json"}, QDir::Files, QDir::Name)) {
+        QFile file(central.filePath(name));
+        if (!file.open(QIODevice::ReadOnly))
+            continue;
+        const auto data = QJsonDocument::fromJson(file.readAll()).object();
+        const QString root = data.value("project").toString();
+        if (!root.isEmpty() && !data.value("tasks").toArray().isEmpty() && !roots.contains(root))
+            roots << root;
+    }
     return roots;
 }
 

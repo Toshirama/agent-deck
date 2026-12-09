@@ -10,6 +10,10 @@ DeckPane {
     readonly property bool empty: notes.text.trim() === "" && !editor.activeFocus
     signal insertRequested(string text)
 
+    signal projectRequested()
+    readonly property string root: notes.projectRoot
+    onChipClicked: projectRequested()
+    chip: "\u2022 " + (root === "" ? qsTr("this chat only") : root.split("/").filter(Boolean).pop() || root)
     title: qsTr("Next steps")
     shortcut: "Ctrl+3"
     detail: notes.sessionId === "" ? "" : notes.saved ? qsTr("saved") : qsTr("saving…")

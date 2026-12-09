@@ -464,6 +464,22 @@ private slots:
         QVERIFY(binding.storePathForChat("tok").isEmpty());
     }
 
+    void recentProjectsIncludeOldCentralTasks() {
+        QTemporaryDir dir;
+        const QString data = dir.filePath("data");
+        TaskStore old("/work/old", data + "/tasks");
+        old.add("still open", {}, "user");
+        TaskStore empty("/work/empty", data + "/tasks");
+        empty.add("x", {}, "user");
+        empty.remove(empty.tasks().first().toObject().value("id").toString());
+        ProjectBinding binding(data);
+        binding.attach("s1", dir.filePath("bound"));
+        const auto recent = binding.recentProjects();
+        QCOMPARE(recent.value(0), dir.filePath("bound"));  // bound ones first
+        QVERIFY(recent.contains("/work/old"));
+        QVERIFY(!recent.contains("/work/empty"));
+    }
+
     void shiftTabInEveryForm() {
         QVERIFY(ModeKeys::isModeChord(Qt::Key_Backtab, Qt::ShiftModifier));   // X11, most platforms
         QVERIFY(ModeKeys::isModeChord(Qt::Key_Backtab, Qt::NoModifier));

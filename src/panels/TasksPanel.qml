@@ -14,6 +14,10 @@ DeckPane {
     signal collapseToggled()
     readonly property bool compact: tasks.openCount === 0 && !adding && !showDone
 
+    signal projectRequested()
+    readonly property string root: tasks.projectRoot
+    onChipClicked: projectRequested()
+    chip: "\u2022 " + (root === "" ? qsTr("this chat only") : root.split("/").filter(Boolean).pop() || root)
     title: qsTr("Tasks for you")
     shortcut: "Ctrl+2"
     function focusList() { list.forceActiveFocus() }

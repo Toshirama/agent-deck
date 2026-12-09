@@ -83,11 +83,21 @@ Agents add tasks through a small MCP server, `agent-deck-mcp`, which every sessi
 automatically. Its tools are `user_task_add`, `user_task_update`, `user_task_list` and `user_task_remove`. When you tick
 a task off, the agent is told on its next turn.
 
+Tasks and notes belong to a project. A new chat starts empty, with its own list. When the conversation is clearly about
+one repository, the agent calls `project_attach` with its root folder and you confirm in a card ("Load tasks & notes
+for ...?"). From then on the chat uses that project's tasks and notes, kept in `<repo>/.agent-deck/` (added to the
+repo's local `.git/info/exclude`, so nothing is committed). Outside a git repo they live in
+`~/.local/share/agent-deck/`. The chip next to the "Tasks for you" and "Next steps" titles shows the project; click it
+to switch by hand, choose a folder, or detach the chat. Sessions started in agent-deck get `AGENT_DECK_CHAT` in their
+environment, which is how the MCP server knows which chat is calling.
+
 To get the same in sessions you run in a plain terminal, register the server and the prompt hook once:
 
 ```sh
 claude mcp add --scope user agent-deck -- agent-deck-mcp
 ```
+
+Terminal sessions have no chat token, so they keep working by their folder, as before.
 
 and add to `~/.claude/settings.json`:
 
@@ -156,8 +166,9 @@ stores:
 
 | What | Where |
 |---|---|
-| Tasks for you | `~/.local/share/agent-deck/tasks/<project-hash>.json` |
-| Next-steps notes | `~/.local/share/agent-deck/notes/sessions/<session-id>.md` |
+| Tasks for you | `<repo>/.agent-deck/tasks.json`; else `~/.local/share/agent-deck/tasks/<project-hash>.json`; unattached chats `scratch/<session-id>.json` |
+| Next-steps notes | `<repo>/.agent-deck/notes.md`; unattached chats `~/.local/share/agent-deck/notes/sessions/<session-id>.md` |
+| Chat-to-project bindings | `~/.local/share/agent-deck/bindings.json` (shared with agent-deck-mcp) |
 | Prompt history | `~/.claude/history.jsonl` (shared with the terminal, same format) |
 | Layout, bell flags | `~/.config/agent-deck/agent-deck.conf` |
 

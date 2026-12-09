@@ -115,6 +115,7 @@ ApplicationWindow {
                         id: tasksPanel
                         collapsed: layoutSettings.topCollapsed
                         onCollapseToggled: layoutSettings.topCollapsed = !layoutSettings.topCollapsed
+                        onProjectRequested: projectSheet.openSheet()
                         SplitView.fillWidth: true
                         SplitView.minimumWidth: 220
                     }
@@ -123,6 +124,7 @@ ApplicationWindow {
                         SplitView.preferredWidth: 320
                         SplitView.minimumWidth: 200
                         onInsertRequested: text => chatView.insertText(text)
+                        onProjectRequested: projectSheet.openSheet()
                     }
                 }
                 ChatView {
@@ -163,6 +165,7 @@ ApplicationWindow {
         // Development aid: AGENT_DECK_SHOW=new|help opens that sheet.
         if (devShow === "new") newSession.open()
         if (devShow === "help") shortcutsSheet.open()
+        if (devShow === "project") projectSheet.openSheet()
         if (layoutSettings.main) mainSplit.restoreState(layoutSettings.main)
         if (layoutSettings.center) centerSplit.restoreState(layoutSettings.center)
         if (layoutSettings.side) sideSplit.restoreState(layoutSettings.side)
@@ -272,6 +275,7 @@ ApplicationWindow {
     McpSheet { id: mcpSheet }
     AgentsSheet { id: agentsSheet }
     ConfigSheet { id: configSheet }
+    ProjectSheet { id: projectSheet }
     Shortcut {
         sequence: "Ctrl+Shift+B"
         context: Qt.ApplicationShortcut

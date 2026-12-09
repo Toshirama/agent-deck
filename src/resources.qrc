@@ -35,6 +35,7 @@
         <file>panels/RewindSheet.qml</file>
         <file>panels/ConfirmSheet.qml</file>
         <file>panels/ModelSheet.qml</file>
+        <file>panels/ProjectSheet.qml</file>
         <file>panels/StyleSheet.qml</file>
         <file>panels/PermissionsSheet.qml</file>
         <file>panels/McpSheet.qml</file>

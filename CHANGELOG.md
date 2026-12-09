@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Tasks and notes per project:**
+  - they live in `<repo>/.agent-deck/` (git-excluded locally), or centrally outside a repo;
+  - a new chat starts empty with its own list;
+  - agents attach a chat with `project_attach`, which you confirm in a card;
+  - the chip next to the panel titles switches project by hand, or detaches the chat;
+  - sessions get `AGENT_DECK_CHAT` so the MCP server finds their chat;
+  - terminal sessions keep working by their folder.
+
 ## 0.2.0 (2026-11-21)
 
 First public release.

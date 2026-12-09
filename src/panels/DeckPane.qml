@@ -11,6 +11,8 @@ Rectangle {
     id: pane
     property string title
     property string detail: ""        // dim text after the title
+    property string chip: ""          // clickable dim text right after the title
+    signal chipClicked()
     property alias actions: actionRow.data
     default property alias content: body.data
     property bool showHeader: true
@@ -54,6 +56,23 @@ Rectangle {
                 // The title keeps its width; the dim detail gives way first.
                 Layout.fillWidth: false
                 Layout.maximumWidth: Math.max(Ui.s(60), pane.width - actionRow.width - Ui.s(40))
+            }
+            Text {
+                visible: pane.chip !== ""
+                text: pane.chip
+                textFormat: Text.PlainText
+                font.family: Ui.font
+                font.pixelSize: Ui.bodySmall
+                color: chipMouse.containsMouse ? Ui.accent : Ui.muted
+                elide: Text.ElideRight
+                Layout.maximumWidth: Ui.s(140)
+                MouseArea {
+                    id: chipMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: pane.chipClicked()
+                }
             }
             Text {
                 visible: pane.detail !== ""
