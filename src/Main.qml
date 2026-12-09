@@ -237,6 +237,7 @@ ApplicationWindow {
             { title: qsTr("Expand or collapse all tool calls"), key: "Ctrl+O", run: () => chatView.toggleTools() },
             { title: qsTr("Notification bell for this chat"), key: "Ctrl+Shift+B", run: () => { if (deck.current) deck.current.bell = !deck.current.bell } },
             { title: qsTr("Toggle chats panel"), key: "Ctrl+B", run: () => chatsPanel.collapsed = !chatsPanel.collapsed },
+            { title: qsTr("New task"), key: "Ctrl+T", run: () => { layoutSettings.topCollapsed = false; tasksPanel.startAdding() } },
             { title: qsTr("Collapse or expand tasks & notes"), key: "Ctrl+Shift+T", run: () => layoutSettings.topCollapsed = !layoutSettings.topCollapsed },
             { title: qsTr("Log in to Claude"), detail: "/login · claude auth login", run: () => deck.login() },
             { title: qsTr("Shortcuts and commands"), key: "Ctrl+I", run: () => shortcutsSheet.openSheet() },
@@ -249,6 +250,7 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+1"; context: Qt.ApplicationShortcut; enabled: !window.modalOpen; onActivated: chatsPanel.focusList() }
     Shortcut { sequence: "Ctrl+2"; context: Qt.ApplicationShortcut; enabled: !window.modalOpen; onActivated: { layoutSettings.topCollapsed = false; tasksPanel.focusList() } }
     Shortcut { sequence: "Ctrl+3"; context: Qt.ApplicationShortcut; enabled: !window.modalOpen; onActivated: { layoutSettings.topCollapsed = false; notesPanel.focusEditor() } }
+    Shortcut { sequence: "Ctrl+T"; context: Qt.ApplicationShortcut; enabled: !window.modalOpen; onActivated: { layoutSettings.topCollapsed = false; tasksPanel.startAdding() } }
     Shortcut { sequence: "Ctrl+Shift+T"; context: Qt.ApplicationShortcut; enabled: !window.modalOpen; onActivated: layoutSettings.topCollapsed = !layoutSettings.topCollapsed }
     Shortcut { sequence: "Ctrl+I"; context: Qt.ApplicationShortcut; enabled: !window.modalOpen; onActivated: shortcutsSheet.openSheet() }
     Shortcut { sequence: "Ctrl+4"; context: Qt.ApplicationShortcut; enabled: !window.modalOpen; onActivated: chatView.focusInput() }
@@ -356,6 +358,7 @@ ApplicationWindow {
             undo: () => rewind.openFor(true),
             history: () => chatView.openHistory(),
             focus1: () => { chatsPanel.collapsed = false; chatsPanel.focusList() },
+            newTask: () => { layoutSettings.topCollapsed = false; tasksPanel.startAdding() },
             focus2: () => { layoutSettings.topCollapsed = false; tasksPanel.focusList() },
             focus3: () => { layoutSettings.topCollapsed = false; notesPanel.focusEditor() },
             focus4: () => chatView.focusInput(),

@@ -133,6 +133,7 @@ Ctrl+K searches all of it.
 | Ctrl+Shift+B | Notification bell for the open chat |
 | Ctrl+B | Collapse / expand the chats panel |
 | Ctrl+Shift+T | Collapse / expand tasks & notes |
+| Ctrl+T | New task (opens the field in Tasks for you) |
 | Ctrl+I, F1 | Shortcuts and commands |
 | Ctrl+Q | Quit |
 

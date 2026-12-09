@@ -88,6 +88,8 @@
   "Hide done": "Erledigte ausblenden",
   "Show done (%1)": "Erledigte zeigen (%1)",
   "Add a task": "Aufgabe hinzufügen",
+  "Add a task (Ctrl+T)": "Aufgabe hinzufügen (Strg+T)",
+  "New task": "Neue Aufgabe",
   "New task — Enter adds, Esc cancels": "Neue Aufgabe – Enter fügt hinzu, Esc bricht ab",
   "from Claude": "von Claude",
   "Remove": "Entfernen",

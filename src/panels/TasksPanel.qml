@@ -21,6 +21,13 @@ DeckPane {
     title: qsTr("Tasks for you")
     shortcut: "Ctrl+2"
     function focusList() { list.forceActiveFocus() }
+    // Ctrl+T / the + button: open the new-task field.
+    function startAdding() {
+        if (tasks.project === "")
+            return
+        pane.adding = true
+        field.forceActiveFocus()
+    }
     detail: tasks.openCount > 0 ? qsTr("%n open", "", tasks.openCount) : ""
 
     actions: [
@@ -35,8 +42,8 @@ DeckPane {
             enabled: tasks.project !== ""
             icon: Ui.iconPlus
             compact: true
-            tooltip: qsTr("Add a task")
-            onClicked: { pane.adding = true; field.forceActiveFocus() }
+            tooltip: qsTr("Add a task (Ctrl+T)")
+            onClicked: pane.startAdding()
         },
         Btn {
             icon: pane.collapsed ? "\uf078" : "\uf077"

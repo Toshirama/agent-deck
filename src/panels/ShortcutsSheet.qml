@@ -32,6 +32,7 @@ Sheet {
         { section: sWindow, keys: "Ctrl+M", text: qsTr("Model, effort and fast mode"), r: "model" },
         { section: sWindow, keys: "Shift+Tab", text: qsTr("Cycle permission mode: ask → accept edits → plan → auto"), r: "cycleMode" },
         { section: sWindow, keys: "Ctrl+B", text: qsTr("Collapse / expand the chats panel"), r: "chats" },
+        { section: sWindow, keys: "Ctrl+T", text: qsTr("New task"), r: "newTask" },
         { section: sWindow, keys: "Ctrl+Shift+T", text: qsTr("Collapse / expand tasks & notes"), r: "top" },
         { section: sWindow, keys: "Ctrl+Shift+B", text: qsTr("Notification bell for the open chat"), r: "bell" },
         { section: sWindow, keys: "Ctrl+O", text: qsTr("Expand / collapse all tool calls"), r: "tools" },
