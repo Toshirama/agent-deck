@@ -34,6 +34,7 @@
 #include "modekeys.h"
 #include "settingsstore.h"
 #include "notemodel.h"
+#include "projectbinding.h"
 #include "taskmodel.h"
 #include "taskstore.h"
 #include "theme.h"
@@ -62,11 +63,24 @@ int main(int argc, char *argv[]) {
     Theme theme;
     SessionIndex sessions;
     SessionManager deck(&sessions);
-    TaskModel tasks(&deck);
-    NoteModel notes(&deck);
+    ProjectBinding binding;
+    TaskModel tasks(&deck, &binding);
+    NoteModel notes(&deck, &binding);
     PromptHistory history;
     SettingsStore settingsStore;
     FileIndex files;
+    // Each chat tells the binding which session it is (its token reaches the
+    // agent's MCP server as AGENT_DECK_CHAT); a new id (fork, /clear) keeps
+    // the project, and a closed chat is forgotten.
+    QObject::connect(&deck, &SessionManager::sessionOpened, &binding, [&binding](ClaudeSession *s) {
+        const QString token = s->chatToken();
+        binding.setChat(token, s->sessionId());
+        QObject::connect(s, &ClaudeSession::sessionIdChanged, &binding, [&binding, s, token](const QString &old) {
+            binding.copy(old, s->sessionId());
+            binding.setChat(token, s->sessionId());
+        });
+        QObject::connect(s, &QObject::destroyed, &binding, [&binding, token] { binding.forgetChat(token); });
+    });
     // Every prompt sent here joins the terminal's shared history.
     QObject::connect(&deck, &SessionManager::sessionOpened, &history, [&history](ClaudeSession *s) {
         QObject::connect(s, &ClaudeSession::prompted, &history,
@@ -90,7 +104,10 @@ int main(int argc, char *argv[]) {
                            "add it with the user_task_add tool in addition to mentioning it, and check user_task_list "
                            "when the user says they finished something."});
     }
-    deck.setContextProvider([](const QString &project) { return TaskStore(project).takeNotes(); });
+    deck.setContextProvider([&binding](const QString &sessionId) {
+        const QString path = binding.storePathFor(sessionId);
+        return path.isEmpty() ? QString() : TaskStore::atPath(path).takeNotes();
+    });
     AgentGraph agents(&deck);
     ChangedFiles changes(&deck);
     // Restored files show at once in Changed files.
@@ -117,6 +134,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("deck", &deck);
     engine.rootContext()->setContextProperty("agents", &agents);
     engine.rootContext()->setContextProperty("changes", &changes);
+    engine.rootContext()->setContextProperty("binding", &binding);
     engine.rootContext()->setContextProperty("tasks", &tasks);
     engine.rootContext()->setContextProperty("notes", &notes);
     LinkGuard links;

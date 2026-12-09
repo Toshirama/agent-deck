@@ -4,12 +4,13 @@
 #include <QTimer>
 
 class ClaudeSession;
+class ProjectBinding;
 class SessionManager;
 
-// The user's own notes on next steps for the current session, a plain
-// Markdown file per session in ~/.local/share/agent-deck/notes/sessions/.
-// Typing saves after a short pause; switching sessions saves at once. Notes
-// from before (one file per project) go to the first session opened there.
+// The user's own notes on next steps for the current chat, a plain Markdown
+// file: the project's notes file when the chat is bound to a project, else
+// one per session in ~/.local/share/agent-deck/notes/sessions/.
+// Typing saves after a short pause; switching chats saves at once.
 class NoteModel : public QObject {
     Q_OBJECT
     Q_PROPERTY(QString text READ text WRITE setText NOTIFY textChanged)
@@ -18,7 +19,7 @@ class NoteModel : public QObject {
     Q_PROPERTY(bool saved READ saved NOTIFY savedChanged)
 
 public:
-    explicit NoteModel(SessionManager *manager, const QString &directory = {}, QObject *parent = nullptr);
+    explicit NoteModel(SessionManager *manager, ProjectBinding *binding, QObject *parent = nullptr);
     ~NoteModel() override;
 
     QString text() const { return m_text; }
@@ -40,10 +41,11 @@ signals:
 
 private:
     QString fileFor(const QString &sessionId) const;
+    void load();
 
     SessionManager *m_manager;
+    ProjectBinding *m_binding;
     ClaudeSession *m_session = nullptr;
-    QString m_directory;
     QString m_project;
     QString m_sessionId;
     QString m_file;

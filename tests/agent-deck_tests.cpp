@@ -7,6 +7,7 @@
 #include "taskstore.h"
 #include "projectbinding.h"
 #include "notemodel.h"
+#include "taskmodel.h"
 #include "modekeys.h"
 #include "inputhelpers.h"
 #include "sessionmanager.h"
@@ -388,27 +389,64 @@ private slots:
 
     void notesSavePerSession() {
         QTemporaryDir dir;
+        ProjectBinding binding(dir.path());
         {
-            QFile legacy(TaskStore::fileFor("/work/a", dir.path()).replace(".json", ".md"));
-            QVERIFY(legacy.open(QIODevice::WriteOnly));
-            legacy.write("old project notes");
-        }
-        {
-            NoteModel notes(nullptr, dir.path());
-            notes.setSession("s1", "/work/a");  // takes over the project's old notes
-            QCOMPARE(notes.text(), QString("old project notes"));
+            NoteModel notes(nullptr, &binding);
+            notes.setSession("s1", "/work/a");
+            QCOMPARE(notes.text(), QString());   // a new chat starts empty
             notes.setText("first");
-            notes.setSession("s2", "/work/a");  // same project, own notes; switching saves at once
+            notes.setSession("s2", "/work/a");  // own notes; switching saves at once
             QCOMPARE(notes.text(), QString());
             notes.setText("second");
             notes.renameSession("s2", "s3");     // /clear or fork: the notes follow
             QCOMPARE(notes.text(), QString("second"));
         }
-        NoteModel again(nullptr, dir.path());
+        NoteModel again(nullptr, &binding);
         again.setSession("s1", "/work/a");
         QCOMPARE(again.text(), QString("first"));
         again.setSession("s3", "/work/a");
         QCOMPARE(again.text(), QString("second"));
+    }
+
+    void notesAndTasksFollowTheBinding() {
+        QTemporaryDir dir;
+        const QString repo = dir.filePath("repo");
+        QDir().mkpath(repo + "/.git");
+        ProjectBinding binding(dir.filePath("data"));
+        NoteModel notes(nullptr, &binding);
+        TaskModel tasks(nullptr, &binding);
+        notes.setSession("s1", repo);
+        tasks.setSession("s1");
+        QVERIFY(tasks.projectRoot().isEmpty());
+        tasks.add("scratch task");
+        notes.setText("scratch note");
+        notes.save();
+        QCOMPARE(tasks.rowCount(), 1);
+
+        binding.attach("s1", repo);  // moves both into the project
+        QCOMPARE(tasks.projectRoot(), repo);
+        QCOMPARE(tasks.file(), repo + "/.agent-deck/tasks.json");
+        QCOMPARE(notes.file(), repo + "/.agent-deck/notes.md");
+        QCOMPARE(tasks.rowCount(), 1);
+        QVERIFY(notes.text().contains("scratch note"));
+
+        // A second chat on the same project sees the same files; a fresh one is empty.
+        binding.copy("s1", "s2");
+        tasks.setSession("s2");
+        QCOMPARE(tasks.rowCount(), 1);
+        notes.renameSession("s1", "s2");  // no-op: s1 is not the open chat any more
+        tasks.setSession("s9");
+        QCOMPARE(tasks.rowCount(), 0);
+        QVERIFY(tasks.projectRoot().isEmpty());
+
+        // A bound chat keeps the project notes file when its id changes.
+        notes.setSession("s1", repo);
+        notes.renameSession("s1", "s5");
+        QCOMPARE(notes.file(), repo + "/.agent-deck/notes.md");
+        QVERIFY(notes.text().contains("scratch note"));
+
+        binding.detach("s5");
+        QCOMPARE(tasks.projectRoot(), QString());
     }
 
     void shiftTabInEveryForm() {
@@ -712,12 +750,14 @@ private slots:
         QVERIFY(!isSafeFileName(".."));
         QVERIFY(!isSafeFileName(""));
         QTemporaryDir dir;
-        NoteModel notes(nullptr, dir.path());
+        ProjectBinding binding(dir.path());
+        NoteModel notes(nullptr, &binding);
         notes.setSession("../../escape", "/work/a");
         notes.setText("x");
         notes.save();
         QVERIFY(!QFileInfo::exists(dir.filePath("../escape.md")));
         QVERIFY(QDir(dir.path()).entryList(QDir::Files).isEmpty());
+        QVERIFY(notes.file().isEmpty());
     }
 
     void gitIgnoresRepoConfigThatRunsPrograms() {

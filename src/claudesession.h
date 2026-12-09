@@ -73,6 +73,8 @@ public:
 
     QString sessionId() const { return m_options.sessionId; }
     QString projectPath() const { return m_options.projectPath; }
+    // Names this chat to the agent-deck MCP server (env AGENT_DECK_CHAT).
+    QString chatToken() const { return m_chatToken; }
     QString title() const { return m_title; }
     void setTitle(const QString &title);
     QString model() const { return m_model; }
@@ -170,7 +172,7 @@ public:
 
     // Called before each message; returned text goes ahead of the message
     // for the agent but stays out of the chat bubble.
-    void setContextProvider(std::function<QString(const QString &project)> provider) { m_context = std::move(provider); }
+    void setContextProvider(std::function<QString(const QString &sessionId)> provider) { m_context = std::move(provider); }
 
     static QString findClaude();
     QStringList arguments() const;
@@ -230,6 +232,7 @@ private:
     QTimer *m_writerCheck = nullptr;
     bool m_resumeNext = false;
     QProcess m_process;
+    QString m_chatToken;
     QByteArray m_buffer;
     ChatModel m_chat;
     int m_requestCounter = 0;

@@ -71,6 +71,8 @@ ClaudeSession::ClaudeSession(const Options &options, QObject *parent)
     env.insert("OMARCHY_AGENT_CLAUDE_HOME", "");
     // Lets rewind_files restore files to before any message (checkpoints).
     env.insert("CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING", "1");
+    m_chatToken = QUuid::createUuid().toString(QUuid::Id128);
+    env.insert("AGENT_DECK_CHAT", m_chatToken);
     m_process.setProcessEnvironment(env);
 
     m_bell = QSettings().value("bell/" + options.sessionId, false).toBool();
@@ -657,7 +659,7 @@ void ClaudeSession::send(const QString &text) {
     start();
     if (!running() && m_process.state() != QProcess::Starting)
         return;
-    QString context = m_context ? m_context(m_options.projectPath) : QString();
+    QString context = m_context ? m_context(m_options.sessionId) : QString();
     if (!m_shellContext.isEmpty()) {
         context = context.isEmpty() ? m_shellContext : context + "\n\n" + m_shellContext;
         m_shellContext.clear();
